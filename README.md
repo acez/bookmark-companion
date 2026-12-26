@@ -11,7 +11,8 @@ You can add, modify and search your bookmarks while you are on the go. Create ne
 
 ### Key features
 
-- Create and edit bookmarks & tags
+- Create and edit bookmarks (including notes)
+- Create and delete tags
 - Search for bookmarks & tags
 - Sort and filter lists
 - Configurable list view

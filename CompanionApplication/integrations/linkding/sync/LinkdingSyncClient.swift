@@ -52,6 +52,7 @@ public class LinkdingSyncClient: ObservableObject {
         AppStorageSupport.shared.sharedStore.set("", forKey: LinkdingSettingKeys.syncErrorMessage.rawValue)
         AppStorageSupport.shared.sharedStore.setValue(Date.now, forKey: LinkdingSettingKeys.syncRunning.rawValue)
         do {
+            try await self.pushDeletedTags()
             try await self.pushNewTags()
             try await self.pushDeletedBookmarks()
             try await self.pushNewBookmarks()
@@ -87,6 +88,31 @@ public class LinkdingSyncClient: ObservableObject {
         }
     }
     
+    private func pushDeletedTags() async throws {
+        for tag in self.tagStore.onlyLocallyDeletedTags {
+            try await self.pushDeletedTag(tag: tag)
+        }
+    }
+
+    private func pushDeletedTag(tag: LinkdingTagEntity) async throws {
+        // Might have been removed or restored in the meantime
+        guard tag.managedObjectContext != nil, tag.locallyDeleted else {
+            return
+        }
+
+        let serverId = tag.serverId
+        do {
+            try await self.apiClient.deleteTag(serverId: serverId)
+        } catch let error as LinkdingUnsupportedApiError {
+            // This will never succeed, so do not keep the deletion around
+            if (tag.managedObjectContext != nil) {
+                self.tagRepository.restoreTag(tag: tag)
+            }
+            throw error
+        }
+        self.tagRepository.batchDeleteServerIds(serverIds: [serverId])
+    }
+
     private func pushNewTags() async throws {
         for tag in self.tagStore.onlyLocalTags {
             let updatedTag = try await self.apiClient.createTag(name: tag.name)
@@ -95,16 +121,19 @@ public class LinkdingSyncClient: ObservableObject {
     }
 
     private func syncTags() async throws {
+        // Collected before loading, so that tags created while the request is running are kept
+        let knownServerIds = self.tagStore.allTags
+            .filter { !$0.localOnly }
+            .map { $0.serverId }
+
         let tags = try await self.apiClient.loadTags()
         let updates = tags.map {
             TagModel(serverId: $0.id, name: $0.name, dateAdded: $0.dateAdded)
         }
         self.tagRepository.batchApplyChanges(models: updates)
         
-        let allServerIds = self.tagStore.tags.map { $0.serverId }
-        let deleteServerIds = self.tagStore.tags
-            .filter { !allServerIds.contains($0.serverId) }
-            .map { $0.serverId }
+        let allServerIds = Set(tags.map { $0.id })
+        let deleteServerIds = knownServerIds.filter { !allServerIds.contains($0) }
         self.tagRepository.batchDeleteServerIds(serverIds: deleteServerIds)
     }
 
@@ -116,6 +145,7 @@ public class LinkdingSyncClient: ObservableObject {
                 url: bookmarkDto.url,
                 title: bookmarkDto.title,
                 urlDescription: bookmarkDto.description,
+                notes: bookmarkDto.notes,
                 websiteTitle: bookmarkDto.websiteTitle,
                 websiteDescription: bookmarkDto.websiteDescription,
                 isArchived: bookmarkDto.isArchived,
@@ -148,6 +178,7 @@ public class LinkdingSyncClient: ObservableObject {
             url: bookmark.url,
             title: bookmark.title,
             description: bookmark.urlDescription,
+            notes: bookmark.notes,
             isArchived: bookmark.isArchived,
             unread: bookmark.unread,
             shared: bookmark.shared,
@@ -159,6 +190,7 @@ public class LinkdingSyncClient: ObservableObject {
             url: createdBookmark.url,
             title: createdBookmark.title,
             urlDescription: createdBookmark.description,
+            notes: createdBookmark.notes,
             websiteTitle: createdBookmark.websiteTitle,
             websiteDescription: createdBookmark.websiteDescription,
             isArchived: createdBookmark.isArchived,
@@ -176,6 +208,7 @@ public class LinkdingSyncClient: ObservableObject {
             url: bookmark.url,
             title: bookmark.title,
             description: bookmark.urlDescription,
+            notes: bookmark.notes,
             isArchived: bookmark.isArchived,
             unread: bookmark.unread,
             shared: bookmark.shared,
@@ -187,6 +220,7 @@ public class LinkdingSyncClient: ObservableObject {
             url: bookmarkFromServer.url,
             title: bookmarkFromServer.title,
             urlDescription: bookmarkFromServer.description,
+            notes: bookmarkFromServer.notes,
             websiteTitle: bookmarkFromServer.websiteTitle,
             websiteDescription: bookmarkFromServer.websiteDescription,
             isArchived: bookmarkFromServer.isArchived,
@@ -222,6 +256,27 @@ public class LinkdingSyncClient: ObservableObject {
         }
     }
     
+    /// Deletes a tag locally and on the server. If the server can not be reached, the deletion is
+    /// kept and pushed with the next sync.
+    /// - Returns: A message for the user if the tag can not be deleted at all.
+    public func deleteTag(tag: LinkdingTagEntity) async -> String? {
+        let localOnly = tag.localOnly
+        self.tagRepository.markAsDeleted(tag: tag)
+        if (localOnly) {
+            return nil
+        }
+
+        do {
+            try await self.pushDeletedTag(tag: tag)
+        } catch let error as LinkdingUnsupportedApiError {
+            return error.message
+        } catch (let error) {
+            AppStorageSupport.shared.sharedStore.set(true, forKey: LinkdingSettingKeys.syncHadError.rawValue)
+            AppStorageSupport.shared.sharedStore.set((error as? LinkdingApiError)?.message ?? "", forKey: LinkdingSettingKeys.syncErrorMessage.rawValue)
+        }
+        return nil
+    }
+
     public func syncSingleTag(tag: LinkdingTagEntity) async throws {
         do {
             let updatedTag = try await self.apiClient.createTag(name: tag.name)

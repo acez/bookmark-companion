@@ -13,6 +13,10 @@ public class LinkdingApiError: Error {
     }
 }
 
+// The connected linkding version does not support the requested operation
+public class LinkdingUnsupportedApiError: LinkdingApiError {
+}
+
 public class LinkdingApiClient: NSObject {
     private static let ENDPOINT_TAGS = "/api/tags/"
     private static let ENDPOINT_BOOKMARKS = "/api/bookmarks/"
@@ -189,11 +193,11 @@ public class LinkdingApiClient: NSObject {
         return (bookmarks.next, bookmarks.results)
     }
 
-    func createBookmark(url: String, title: String, description: String, isArchived: Bool, unread: Bool, shared: Bool, tagNames: [String]) async throws -> LinkdingBookmarkDto {
+    func createBookmark(url: String, title: String, description: String, notes: String?, isArchived: Bool, unread: Bool, shared: Bool, tagNames: [String]) async throws -> LinkdingBookmarkDto {
         guard let apiUrl: URL = try? self.buildUrl(path: [LinkdingApiClient.ENDPOINT_BOOKMARKS]) else {
             throw LinkdingApiError()
         }
-        guard let postBody = try? self.jsonEncoder.encode(LinkdingBookmarkUpdateDto(url: url, title: title, description: description, isArchived: isArchived, unread: unread, shared: shared, tagNames: tagNames)) else {
+        guard let postBody = try? self.jsonEncoder.encode(LinkdingBookmarkUpdateDto(url: url, title: title, description: description, notes: notes, isArchived: isArchived, unread: unread, shared: shared, tagNames: tagNames)) else {
             throw LinkdingApiError()
         }
         let (content, response) = try await self.performRequest(request: self.buildRequest(url: apiUrl, httpMethod: "POST", body: postBody))
@@ -205,12 +209,12 @@ public class LinkdingApiClient: NSObject {
         return try self.decodeJson(content: content)
     }
 
-    func updateBookmark(serverId: Int, url: String, title: String, description: String, isArchived: Bool, unread: Bool, shared: Bool, tagNames: [String]) async throws -> LinkdingBookmarkDto {
+    func updateBookmark(serverId: Int, url: String, title: String, description: String, notes: String?, isArchived: Bool, unread: Bool, shared: Bool, tagNames: [String]) async throws -> LinkdingBookmarkDto {
         guard let apiUrl: URL = try? self.buildUrl(path: [LinkdingApiClient.ENDPOINT_BOOKMARKS, String("\(serverId)/")]) else {
             throw LinkdingApiError()
         }
 
-        guard let postBody = try? self.jsonEncoder.encode(LinkdingBookmarkUpdateDto(url: url, title: title, description: description, isArchived: isArchived, unread: unread, shared: shared, tagNames: tagNames)) else {
+        guard let postBody = try? self.jsonEncoder.encode(LinkdingBookmarkUpdateDto(url: url, title: title, description: description, notes: notes, isArchived: isArchived, unread: unread, shared: shared, tagNames: tagNames)) else {
             throw LinkdingApiError()
         }
 
@@ -258,6 +262,27 @@ public class LinkdingApiClient: NSObject {
         return try self.decodeJson(content: content)
     }
     
+    func deleteTag(serverId: Int) async throws {
+        guard let apiUrl: URL = try? self.buildUrl(path: [LinkdingApiClient.ENDPOINT_TAGS, String("\(serverId)/")]) else {
+            throw LinkdingApiError()
+        }
+
+        let (_, response) = try await self.performRequest(request: self.buildRequest(url: apiUrl, httpMethod: "DELETE"))
+
+        if (response.statusCode == 404) {
+            // Tag was already deleted on the server
+            return
+        }
+
+        if (response.statusCode == 405) {
+            throw LinkdingUnsupportedApiError(message: "Deleting tags requires linkding 1.46 or newer.")
+        }
+
+        if (response.statusCode != 204) {
+            throw LinkdingApiError(message: "Server responded with code \(response.statusCode).")
+        }
+    }
+
     func apiAvailable() async throws -> Bool {
         guard let url: URL = try? self.buildUrl(
             path: [LinkdingApiClient.ENDPOINT_BOOKMARKS],

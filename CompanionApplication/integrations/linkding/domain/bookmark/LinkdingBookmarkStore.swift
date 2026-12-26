@@ -82,7 +82,8 @@ public class LinkdingBookmarkStore: NSObject, ObservableObject {
                 let titleFound = $0.title.lowercased().contains(filterText.lowercased())
                 let urlFound = $0.url.lowercased().contains(filterText.lowercased())
                 let websiteTitleFound = $0.websiteTitle != nil ? $0.websiteTitle!.lowercased().contains(filterText.lowercased()) : false
-                return tagFound || titleFound || urlFound || websiteTitleFound
+                let notesFound = $0.notes?.lowercased().contains(filterText.lowercased()) ?? false
+                return tagFound || titleFound || urlFound || websiteTitleFound || notesFound
             }
     }
 

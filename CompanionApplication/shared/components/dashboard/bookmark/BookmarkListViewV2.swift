@@ -44,7 +44,8 @@ struct BookmarkListViewV2<ID: Hashable, CreateView: View>: View {
             let titleFound = bookmark.title.lowercased().contains(searchText)
             let urlFound = bookmark.url.lowercased().contains(searchText)
             let descriptionFound = bookmark.description?.lowercased().contains(searchText) ?? false
-            return tagFound || titleFound || urlFound || descriptionFound
+            let notesFound = bookmark.notes?.lowercased().contains(searchText) ?? false
+            return tagFound || titleFound || urlFound || descriptionFound || notesFound
         }
     }
 

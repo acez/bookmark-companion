@@ -10,6 +10,7 @@ public struct BookmarkModel {
     var url: String
     var title: String
     var description: String
+    var notes: String?
     var websiteTitle: String?
     var websiteDescription: String?
     var archived: Bool
@@ -27,6 +28,7 @@ extension LinkdingBookmarkEntity {
             url: self.url,
             title: self.title,
             description: self.urlDescription,
+            notes: self.notes,
             websiteTitle: self.websiteTitle,
             websiteDescription: self.websiteDescription,
             archived: self.isArchived,

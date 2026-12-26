@@ -82,6 +82,8 @@
 		834923BA2A05AF23004CBDEF /* LinkdingTagStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 834923932A05AF23004CBDEF /* LinkdingTagStore.swift */; };
 		834923BB2A05AF23004CBDEF /* LinkdingTagRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 834923942A05AF23004CBDEF /* LinkdingTagRepository.swift */; };
 		834923BC2A05AF23004CBDEF /* LinkdingTagEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 834923952A05AF23004CBDEF /* LinkdingTagEntity.swift */; };
+		83D4F1A32C10000000CBDEF1 /* CoreDataMigration3To4Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83D4F1A22C10000000CBDEF1 /* CoreDataMigration3To4Test.swift */; };
+		83D4F1A52C10000000CBDEF1 /* LinkdingTagSyncTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83D4F1A42C10000000CBDEF1 /* LinkdingTagSyncTest.swift */; };
 		834923BF2A05AF53004CBDEF /* CoreDataMigration1To2Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C055AB2964D5CA00550D73 /* CoreDataMigration1To2Test.swift */; };
 		835E60952907F47700E86AFE /* BookmarkCompanionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 835E60942907F47700E86AFE /* BookmarkCompanionApp.swift */; };
 		835E60992907F47800E86AFE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 835E60982907F47800E86AFE /* Assets.xcassets */; };
@@ -244,7 +246,6 @@
 		834923872A05AF23004CBDEF /* LinkdingBookmarkDto.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LinkdingBookmarkDto.swift; sourceTree = "<group>"; };
 		834923892A05AF23004CBDEF /* LinkdingModel.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = LinkdingModel.xcdatamodel; sourceTree = "<group>"; };
 		8349238A2A05AF23004CBDEF /* LinkdingModel 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "LinkdingModel 2.xcdatamodel"; sourceTree = "<group>"; };
-		83D4F1A02C10000000CBDEF1 /* LinkdingModel 3.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "LinkdingModel 3.xcdatamodel"; sourceTree = "<group>"; };
 		8349238C2A05AF23004CBDEF /* LinkdingSyncClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LinkdingSyncClient.swift; sourceTree = "<group>"; };
 		8349238F2A05AF23004CBDEF /* LinkdingBookmarkEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LinkdingBookmarkEntity.swift; sourceTree = "<group>"; };
 		834923902A05AF23004CBDEF /* LinkdingBookmarkRepository.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LinkdingBookmarkRepository.swift; sourceTree = "<group>"; };
@@ -273,6 +274,10 @@
 		83D49631297C2F0500CBF95F /* screenshot_ipad.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = screenshot_ipad.png; sourceTree = "<group>"; };
 		83D49632297C2F0500CBF95F /* screenshot_iphone.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = screenshot_iphone.png; sourceTree = "<group>"; };
 		83D49634297C2F2B00CBF95F /* Release.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Release.md; sourceTree = "<group>"; };
+		83D4F1A02C10000000CBDEF1 /* LinkdingModel 3.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "LinkdingModel 3.xcdatamodel"; sourceTree = "<group>"; };
+		83D4F1A12C10000000CBDEF1 /* LinkdingModel 4.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "LinkdingModel 4.xcdatamodel"; sourceTree = "<group>"; };
+		83D4F1A22C10000000CBDEF1 /* CoreDataMigration3To4Test.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDataMigration3To4Test.swift; sourceTree = "<group>"; };
+		83D4F1A42C10000000CBDEF1 /* LinkdingTagSyncTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingTagSyncTest.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -734,8 +739,17 @@
 			isa = PBXGroup;
 			children = (
 				83C055A92964D5B600550D73 /* persistence */,
+				83D4F1A62C10000000CBDEF1 /* sync */,
 			);
 			path = linkding;
+			sourceTree = "<group>";
+		};
+		83D4F1A62C10000000CBDEF1 /* sync */ = {
+			isa = PBXGroup;
+			children = (
+				83D4F1A42C10000000CBDEF1 /* LinkdingTagSyncTest.swift */,
+			);
+			path = sync;
 			sourceTree = "<group>";
 		};
 		835E60882907F47700E86AFE = {
@@ -828,6 +842,7 @@
 			isa = PBXGroup;
 			children = (
 				83C055AB2964D5CA00550D73 /* CoreDataMigration1To2Test.swift */,
+				83D4F1A22C10000000CBDEF1 /* CoreDataMigration3To4Test.swift */,
 			);
 			path = migrations;
 			sourceTree = "<group>";
@@ -1131,6 +1146,8 @@
 			files = (
 				8349230A2A05AE6A004CBDEF /* ApplicationTests.swift in Sources */,
 				834923BF2A05AF53004CBDEF /* CoreDataMigration1To2Test.swift in Sources */,
+				83D4F1A32C10000000CBDEF1 /* CoreDataMigration3To4Test.swift in Sources */,
+				83D4F1A52C10000000CBDEF1 /* LinkdingTagSyncTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1475,13 +1492,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BookmarkCompanion/BookmarkCompanion.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"BookmarkCompanion/Preview Content\"";
 				DEVELOPMENT_TEAM = "$(inherited)";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BookmarkCompanion/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BookmarkCompanion;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1510,13 +1528,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BookmarkCompanion/BookmarkCompanion.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"BookmarkCompanion/Preview Content\"";
 				DEVELOPMENT_TEAM = "$(inherited)";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BookmarkCompanion/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BookmarkCompanion;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1594,8 +1613,9 @@
 				834923892A05AF23004CBDEF /* LinkdingModel.xcdatamodel */,
 				8349238A2A05AF23004CBDEF /* LinkdingModel 2.xcdatamodel */,
 				83D4F1A02C10000000CBDEF1 /* LinkdingModel 3.xcdatamodel */,
+				83D4F1A12C10000000CBDEF1 /* LinkdingModel 4.xcdatamodel */,
 			);
-			currentVersion = 83D4F1A02C10000000CBDEF1 /* LinkdingModel 3.xcdatamodel */;
+			currentVersion = 83D4F1A12C10000000CBDEF1 /* LinkdingModel 4.xcdatamodel */;
 			path = LinkdingModel.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

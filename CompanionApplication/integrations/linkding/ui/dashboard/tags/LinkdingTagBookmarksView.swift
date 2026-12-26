@@ -42,6 +42,9 @@ struct LinkdingTagBookmarksView: View {
 
 extension LinkdingTagBookmarksView: FilteredBookmarkStore {
     func filter(text: String) -> [Bookmark<UUID>] {
+        if self.tag?.isAvailable == false {
+            return []
+        }
         let bookmarkSorter = BookmarkSorter(sortField: self.sortField, sortOrder: self.sortOrder)
         let bookmarks = self.tag != nil ? self.tag!.bookmarks : self.bookmarkStore.untagged
         return self.bookmarkStore.filtered(showArchived: true, showUnreadOnly: false, filterText: text)

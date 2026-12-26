@@ -18,6 +18,8 @@ struct Dashboard<ID: Hashable, CreateView: View>: View {
     @State private var createBookmarkOpen: Bool = false
     @State private var searchText: String = ""
     @State private var tagsRefresh: Int = 0
+    @State private var tagToDelete: Tag<ID>? = nil
+    @State private var deleteTagError: String? = nil
 
     private var columns: [GridItem] {
         [
@@ -75,6 +77,30 @@ struct Dashboard<ID: Hashable, CreateView: View>: View {
                     }
                 }
             }
+            .confirmationDialog(
+                "Delete tag?",
+                isPresented: Binding(get: { self.tagToDelete != nil }, set: { if !$0 { self.tagToDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: self.tagToDelete
+            ) { tag in
+                Button("Delete \"\(tag.name)\"", role: .destructive) {
+                    Task {
+                        self.deleteTagError = await self.tagStore.deleteTag(tag: tag)
+                        self.tagsRefresh += 1
+                    }
+                }
+            } message: { _ in
+                Text("The tag is removed from all bookmarks. The bookmarks themselves are kept.")
+            }
+            .alert(
+                "Tag not deleted",
+                isPresented: Binding(get: { self.deleteTagError != nil }, set: { if !$0 { self.deleteTagError = nil } }),
+                presenting: self.deleteTagError
+            ) { _ in
+                Button("OK") {}
+            } message: { message in
+                Text(message)
+            }
             .sheet(isPresented: self.$openConfig) {
                 ConfigurationSheet()
             }
@@ -116,6 +142,13 @@ struct Dashboard<ID: Hashable, CreateView: View>: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive, action: {
+                            self.tagToDelete = tag
+                        }) {
+                            Label("Delete tag", systemImage: "trash")
+                        }
+                    }
                 }
             }
         }
@@ -187,6 +220,8 @@ private struct PreviewTagStore: TagStore {
     }
 
     func setFavorite(tag: Tag<UUID>, favorite: Bool) {}
+
+    func deleteTag(tag: Tag<UUID>) async -> String? { return nil }
 }
 
 private struct PreviewSyncService: SyncService {

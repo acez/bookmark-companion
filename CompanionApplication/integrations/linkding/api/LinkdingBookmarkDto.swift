@@ -18,6 +18,7 @@ struct LinkdingBookmarkDto: Codable, Identifiable {
     var url: String
     var title: String
     var description: String
+    var notes: String?
     var websiteTitle: String?
     var websiteDescription: String?
     var isArchived: Bool
@@ -32,6 +33,7 @@ struct LinkdingBookmarkDto: Codable, Identifiable {
         case url
         case title
         case description
+        case notes
         case websiteTitle = "website_title"
         case websiteDescription = "website_description"
         case isArchived = "is_archived"

@@ -20,6 +20,12 @@ struct TagViewMenuItem: Identifiable, Hashable {
     var children: [TagViewMenuItem]?
 }
 
+// Keeps the name separately, because the entity must not be accessed after its deletion
+struct TagToDelete {
+    var name: String
+    var tag: LinkdingTagEntity
+}
+
 struct LinkdingTagsTabView: View {
     @EnvironmentObject var tagStore: LinkdingTagStore
     @EnvironmentObject var bookmarkStore: LinkdingBookmarkStore
@@ -34,6 +40,8 @@ struct LinkdingTagsTabView: View {
     @State var tagSearchString: String = ""
     @State var createSheetOpen: Bool = false
     @State var filterSheetOpen: Bool = false
+    @State var tagToDelete: TagToDelete? = nil
+    @State var deleteTagError: String? = nil
 
     @State var tagGroupExpanded: Bool = true
     @State var favoriteGroupExpanded: Bool = true
@@ -87,7 +95,7 @@ struct LinkdingTagsTabView: View {
             }
             .searchable(text: self.$tagSearchString)
         }, detail: {
-            if selectedItem != nil {
+            if self.selectedItem != nil && self.selectedItem?.tag?.isAvailable != false {
                 if self.selectedItem!.type == .tag {
                     LinkdingTagBookmarksView(tag: self.selectedItem!.tag, title: self.selectedItem!.name)
                 }
@@ -98,6 +106,38 @@ struct LinkdingTagsTabView: View {
                 Text("Please select a tag")
             }
         })
+            .onChange(of: self.tagStore.allTags) {
+                if self.selectedItem?.tag?.isAvailable == false {
+                    self.selectedItem = nil
+                }
+            }
+            .confirmationDialog(
+                "Delete tag?",
+                isPresented: Binding(get: { self.tagToDelete != nil }, set: { if !$0 { self.tagToDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: self.tagToDelete
+            ) { tag in
+                Button("Delete \"\(tag.name)\"", role: .destructive) {
+                    Task {
+                        guard tag.tag.isAvailable else {
+                            return
+                        }
+                        let syncClient = LinkdingSyncClient(tagStore: self.tagStore, bookmarkStore: self.bookmarkStore)
+                        self.deleteTagError = await syncClient.deleteTag(tag: tag.tag)
+                    }
+                }
+            } message: { _ in
+                Text("The tag is removed from all bookmarks. The bookmarks themselves are kept.")
+            }
+            .alert(
+                "Tag not deleted",
+                isPresented: Binding(get: { self.deleteTagError != nil }, set: { if !$0 { self.deleteTagError = nil } }),
+                presenting: self.deleteTagError
+            ) { _ in
+                Button("OK") {}
+            } message: { message in
+                Text(message)
+            }
             .sheet(isPresented: self.$createSheetOpen) {
                 CreateTagView()
             }
@@ -125,6 +165,12 @@ struct LinkdingTagsTabView: View {
                     Image(systemName: tag.favorite ? "star.slash" : "star")
                 }
                 .tint(.yellow)
+                Button(action: {
+                    self.tagToDelete = TagToDelete(name: item.name, tag: tag)
+                }) {
+                    Image(systemName: "trash")
+                }
+                .tint(.red)
             }
         }
     }

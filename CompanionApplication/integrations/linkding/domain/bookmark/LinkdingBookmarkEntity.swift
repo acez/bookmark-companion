@@ -13,6 +13,7 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
     @NSManaged private(set) public var url: String
     @NSManaged private(set) public var title: String
     @NSManaged private(set) public var urlDescription: String // is: description in API
+    @NSManaged private(set) public var notes: String? // nil: not loaded from the server yet
     @NSManaged private(set) public var websiteTitle: String?
     @NSManaged private(set) public var websiteDescription: String?
     @NSManaged private(set) public var isArchived: Bool
@@ -26,25 +27,21 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
 
     public var tagNames: [String] {
         get {
-            self.relTags.map { tag in
-                let castedTag = tag as! LinkdingTagEntity
-                return castedTag.name
-            }
+            self.tagEntities.map { $0.name }
         }
     }
     
     public var tags: [Tag<UUID>] {
         get {
-            self.relTags.map { tag in
-                let castedTag = tag as! LinkdingTagEntity
-                return Tag(id: castedTag.internalId, name: castedTag.name, favorite: castedTag.favorite)
-            }
+            self.tagEntities.map { Tag(id: $0.internalId, name: $0.name, favorite: $0.favorite) }
         }
     }
     
     public var tagEntities: [LinkdingTagEntity] {
         get {
-            self.relTags.map { $0 as! LinkdingTagEntity }
+            self.relTags
+                .map { $0 as! LinkdingTagEntity }
+                .filter { $0.locallyDeleted == false }
         }
     }
 
@@ -53,6 +50,7 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
         url: String,
         title: String,
         urlDescription: String,
+        notes: String?,
         websiteTitle: String?,
         websiteDescription: String?,
         isArchived: Bool,
@@ -66,6 +64,7 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
             self.url != url ||
             self.title != title ||
             self.urlDescription != urlDescription ||
+            self.notes != notes ||
             self.websiteTitle != websiteTitle ||
             self.websiteDescription != websiteDescription ||
             self.isArchived != isArchived ||
@@ -81,6 +80,7 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
         url: String,
         title: String,
         urlDescription: String,
+        notes: String?,
         websiteTitle: String?,
         websiteDescription: String?,
         isArchived: Bool,
@@ -94,6 +94,7 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
         self.url = url
         self.title = title
         self.urlDescription = urlDescription
+        self.notes = notes
         self.websiteTitle = websiteTitle
         self.websiteDescription = websiteDescription
         self.isArchived = isArchived
@@ -118,10 +119,11 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
         self.locallyModified = true
     }
 
-    public func updateData(url: String, title: String, urlDescription: String) {
+    public func updateData(url: String, title: String, urlDescription: String, notes: String?) {
         self.url = url
         self.title = title
         self.urlDescription = urlDescription
+        self.notes = notes
         self.locallyModified = true
     }
 
@@ -136,6 +138,14 @@ public class LinkdingBookmarkEntity: NSManagedObject, Identifiable {
     public var localOnly: Bool {
         get {
             return self.serverId == 0
+        }
+    }
+
+    // Existing bookmarks have no notes until the first sync after an app update. Editing them
+    // before that would overwrite the notes on the server.
+    public var notesEditable: Bool {
+        get {
+            return self.localOnly || self.notes != nil
         }
     }
 
@@ -182,6 +192,7 @@ extension LinkdingBookmarkEntity {
         entity.url = url
         entity.title = title
         entity.urlDescription = urlDescription
+        entity.notes = ""
         entity.isArchived = false
         entity.unread = true
         entity.shared = false

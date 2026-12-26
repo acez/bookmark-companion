@@ -44,6 +44,7 @@ public class LinkdingBookmarkRepository {
         url: String,
         title: String,
         urlDescription: String,
+        notes: String?,
         websiteTitle: String?,
         websiteDescription: String?,
         isArchived: Bool,
@@ -58,6 +59,7 @@ public class LinkdingBookmarkRepository {
             url: url,
             title: title,
             urlDescription: urlDescription,
+            notes: notes,
             websiteTitle: websiteTitle,
             websiteDescription: websiteDescription,
             isArchived: isArchived,
@@ -76,6 +78,7 @@ public class LinkdingBookmarkRepository {
         url: String,
         title: String,
         urlDescription: String,
+        notes: String?,
         websiteTitle: String?,
         websiteDescription: String?,
         isArchived: Bool,
@@ -86,13 +89,14 @@ public class LinkdingBookmarkRepository {
         tags: [String]
     ) {
         let bookmark = self.getOrCreateByServerId(serverId: serverId, url: url, title: title, urlDescription: urlDescription)
-        let needsUpdate = bookmark.needsUpdate(serverId: bookmark.serverId, url: url, title: title, urlDescription: urlDescription, websiteTitle: websiteTitle, websiteDescription: websiteDescription, isArchived: isArchived, unread: unread, shared: shared, dateAdded: dateAdded, dateModified: dateModified, tags: tags)
+        let needsUpdate = bookmark.needsUpdate(serverId: bookmark.serverId, url: url, title: title, urlDescription: urlDescription, notes: notes, websiteTitle: websiteTitle, websiteDescription: websiteDescription, isArchived: isArchived, unread: unread, shared: shared, dateAdded: dateAdded, dateModified: dateModified, tags: tags)
         if (needsUpdate) {
             bookmark.updateServerData(
                 serverId: serverId,
                 url: url,
                 title: title,
                 urlDescription: urlDescription,
+                notes: notes,
                 websiteTitle: websiteTitle,
                 websiteDescription: websiteDescription,
                 isArchived: isArchived,
@@ -107,8 +111,9 @@ public class LinkdingBookmarkRepository {
     }
 
     @MainActor
-    public func createNewBookmark(url: String, title: String, description: String, isArchived: Bool, unread: Bool, shared: Bool, tags: [String]) -> LinkdingBookmarkEntity {
+    public func createNewBookmark(url: String, title: String, description: String, notes: String, isArchived: Bool, unread: Bool, shared: Bool, tags: [String]) -> LinkdingBookmarkEntity {
         let bookmark = LinkdingBookmarkEntity.createBookmark(moc: LinkdingPersistenceController.shared.viewContext, url: url, title: title, urlDescription: description)
+        bookmark.updateData(url: url, title: title, urlDescription: description, notes: notes)
         bookmark.updateFlags(isArchived: isArchived, unread: unread, shared: shared)
         bookmark.updateTags(tags: self.tagStore.getByNameList(names: tags))
 
@@ -118,8 +123,8 @@ public class LinkdingBookmarkRepository {
     }
 
     @MainActor
-    public func updateBookmark(bookmark: LinkdingBookmarkEntity, url: String, title: String, description: String, isArchived: Bool, unread: Bool, shared: Bool, tags: [String]) -> LinkdingBookmarkEntity {
-        bookmark.updateData(url: url, title: title, urlDescription: description)
+    public func updateBookmark(bookmark: LinkdingBookmarkEntity, url: String, title: String, description: String, notes: String?, isArchived: Bool, unread: Bool, shared: Bool, tags: [String]) -> LinkdingBookmarkEntity {
+        bookmark.updateData(url: url, title: title, urlDescription: description, notes: notes)
         bookmark.updateFlags(isArchived: isArchived, unread: unread, shared: shared)
         bookmark.updateTags(tags: self.tagStore.getByNameList(names: tags))
 

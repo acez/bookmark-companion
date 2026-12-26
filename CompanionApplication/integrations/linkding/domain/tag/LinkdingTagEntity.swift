@@ -13,6 +13,7 @@ public class LinkdingTagEntity: NSManagedObject, Identifiable {
     @NSManaged private(set) public var name: String
     @NSManaged private(set) public var dateAdded: Date?
     @NSManaged private(set) public var favorite: Bool
+    @NSManaged private(set) public var locallyDeleted: Bool
     @NSManaged private(set) public var relBookmarks: NSSet
 
     public var bookmarks: [LinkdingBookmarkEntity] {
@@ -35,6 +36,26 @@ public class LinkdingTagEntity: NSManagedObject, Identifiable {
         self.dateAdded = dateAdded
     }
 
+    public func markAsDeleted() {
+        self.locallyDeleted = true
+    }
+
+    public func restore() {
+        self.locallyDeleted = false
+    }
+
+    public var localOnly: Bool {
+        get {
+            return self.serverId == 0
+        }
+    }
+
+    public var isAvailable: Bool {
+        get {
+            return self.managedObjectContext != nil && !self.isDeleted && !self.locallyDeleted
+        }
+    }
+
     public func setFavorite(favorite: Bool) {
         self.favorite = favorite
     }
@@ -51,6 +72,7 @@ extension LinkdingTagEntity {
         entity.internalId = UUID()
         entity.name = name
         entity.favorite = false
+        entity.locallyDeleted = false
 
         return entity
     }

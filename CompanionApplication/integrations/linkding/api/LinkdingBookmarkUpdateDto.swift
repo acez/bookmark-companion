@@ -9,6 +9,7 @@ struct LinkdingBookmarkUpdateDto: Codable {
     var url: String
     var title: String
     var description: String
+    var notes: String? // nil: omitted from the request, the server keeps its value
     var isArchived: Bool
     var unread: Bool
     var shared: Bool
@@ -18,6 +19,7 @@ struct LinkdingBookmarkUpdateDto: Codable {
         case url
         case title
         case description
+        case notes
         case isArchived = "is_archived"
         case unread
         case shared

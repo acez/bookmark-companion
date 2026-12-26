@@ -6,7 +6,7 @@
 import CoreData
 
 public class LinkdingTagStore: NSObject, ObservableObject {
-    @Published private(set) public var tags: [LinkdingTagEntity] = []
+    @Published private(set) public var allTags: [LinkdingTagEntity] = []
 
     private let tagFetchController: NSFetchedResultsController<LinkdingTagEntity>
 
@@ -23,14 +23,21 @@ public class LinkdingTagStore: NSObject, ObservableObject {
         self.tagFetchController.delegate = self
         do {
             try self.tagFetchController.performFetch()
-            self.tags = self.tagFetchController.fetchedObjects ?? []
+            self.allTags = self.tagFetchController.fetchedObjects ?? []
         } catch (let error) {
             debugPrint(error)
         }
     }
 
+    public var tags: [LinkdingTagEntity] {
+        get {
+            return self.allTags
+                .filter { $0.locallyDeleted == false }
+        }
+    }
+
     public func getByServerId(serverId: Int) -> LinkdingTagEntity? {
-        return self.tags
+        return self.allTags
             .filter { $0.serverId == serverId }
             .first
     }
@@ -67,6 +74,12 @@ public class LinkdingTagStore: NSObject, ObservableObject {
             self.tags.filter { $0.serverId == 0 }
         }
     }
+
+    public var onlyLocallyDeletedTags: [LinkdingTagEntity] {
+        get {
+            self.allTags.filter { $0.locallyDeleted == true }
+        }
+    }
 }
 
 extension LinkdingTagStore: NSFetchedResultsControllerDelegate {
@@ -75,7 +88,7 @@ extension LinkdingTagStore: NSFetchedResultsControllerDelegate {
             return
         }
 
-        self.tags = tagEntities
+        self.allTags = tagEntities
     }
 }
 

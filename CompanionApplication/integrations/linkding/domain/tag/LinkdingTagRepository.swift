@@ -15,8 +15,13 @@ public class LinkdingTagRepository {
     public func createTag(tag: TagModel) -> LinkdingTagEntity {
         var entity: LinkdingTagEntity!
         LinkdingPersistenceController.shared.viewContext.performAndWait {
-            entity = self.getOrCreateEntity(serverId: tag.serverId, name: tag.name)
-            entity.updateServerData(serverId: tag.serverId ?? 0, name: tag.name, dateAdded: tag.dateAdded)
+            if let deletedTag = self.getLocallyDeletedByName(name: tag.name) {
+                deletedTag.restore()
+                entity = deletedTag
+            } else {
+                entity = self.getOrCreateEntity(serverId: tag.serverId, name: tag.name)
+                entity.updateServerData(serverId: tag.serverId ?? 0, name: tag.name, dateAdded: tag.dateAdded)
+            }
             try? LinkdingPersistenceController.shared.viewContext.save()
         }
         return entity
@@ -36,6 +41,24 @@ public class LinkdingTagRepository {
         }
     }
 
+    public func markAsDeleted(tag: LinkdingTagEntity) {
+        LinkdingPersistenceController.shared.viewContext.performAndWait {
+            if (tag.localOnly) {
+                LinkdingPersistenceController.shared.viewContext.delete(tag)
+            } else {
+                tag.markAsDeleted()
+            }
+            try? LinkdingPersistenceController.shared.viewContext.save()
+        }
+    }
+
+    public func restoreTag(tag: LinkdingTagEntity) {
+        LinkdingPersistenceController.shared.viewContext.performAndWait {
+            tag.restore()
+            try? LinkdingPersistenceController.shared.viewContext.save()
+        }
+    }
+
     public func batchApplyChanges(models: [TagModel]) {
         LinkdingPersistenceController.shared.viewContext.performAndWait {
             models.forEach {
@@ -50,7 +73,7 @@ public class LinkdingTagRepository {
         LinkdingPersistenceController.shared.viewContext.performAndWait {
             for serverId in serverIds {
                 guard let tag = self.tagStore.getByServerId(serverId: serverId) else {
-                    return
+                    continue
                 }
                 LinkdingPersistenceController.shared.viewContext.delete(tag)
             }
@@ -58,6 +81,11 @@ public class LinkdingTagRepository {
         }
     }
     
+    private func getLocallyDeletedByName(name: String) -> LinkdingTagEntity? {
+        return self.tagStore.onlyLocallyDeletedTags
+            .first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
     private func getOrCreateEntity(serverId: Int?, name: String) -> LinkdingTagEntity {
         guard let id = serverId else {
             return LinkdingTagEntity.createTag(moc: LinkdingPersistenceController.shared.viewContext, name: name)

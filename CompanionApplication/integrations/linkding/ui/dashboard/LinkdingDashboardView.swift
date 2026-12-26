@@ -91,7 +91,7 @@ extension LinkdingDashboardView: BookmarkStore {
     }
     
     private func convertToBookmark(bookmark: LinkdingBookmarkEntity) -> Bookmark<UUID> {
-        return Bookmark(id: bookmark.internalId, title: bookmark.displayTitle, url: bookmark.url, description: bookmark.displayDescription, tags: bookmark.tags)
+        return Bookmark(id: bookmark.internalId, title: bookmark.displayTitle, url: bookmark.url, description: bookmark.displayDescription, notes: bookmark.notes, tags: bookmark.tags)
     }
 }
 
@@ -114,6 +114,14 @@ extension LinkdingDashboardView: TagStore {
         }
         let repository = LinkdingTagRepository(tagStore: self.tagStore)
         repository.setFavorite(tag: entity, favorite: favorite)
+    }
+
+    public func deleteTag(tag: Tag<UUID>) async -> String? {
+        guard let entity = self.tagStore.getByInternalIdList(uuids: [tag.id]).first else {
+            return nil
+        }
+        let syncClient = LinkdingSyncClient(tagStore: self.tagStore, bookmarkStore: self.bookmarkStore)
+        return await syncClient.deleteTag(tag: entity)
     }
 }
 

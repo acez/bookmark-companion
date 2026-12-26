@@ -18,6 +18,7 @@ struct ShareBookmarkCreate: View {
     @State var title: String = ""
     @State var displayTitle: String = ""
     @State var description: String = ""
+    @State var notes: String = ""
     @State var isArchived: Bool = false
     @State var unread: Bool = false
     @State var shared: Bool = false
@@ -56,6 +57,19 @@ struct ShareBookmarkCreate: View {
                         }
                     }
                 )
+                Section(content: {
+                    TextField(text: $notes, axis: .vertical) {
+                        Text("Notes")
+                    }
+                    .lineLimit(3...10)
+                    .disabled(!(self.bookmark?.notesEditable ?? true))
+                }, header: {
+                    Text("Notes")
+                }, footer: {
+                    if !(self.bookmark?.notesEditable ?? true) {
+                        Text("Notes can be edited after the next sync.")
+                    }
+                })
                 Section("Flags") {
                     Toggle(isOn: $unread) {
                         Text("Unread")
@@ -65,8 +79,9 @@ struct ShareBookmarkCreate: View {
                     }
                 }
                 Section(content: {
-                    if (self.tags.count > 0) {
-                        ForEach(self.tags.map { $0 }) { tag in
+                    let availableTags = self.tags.filter { $0.isAvailable }
+                    if (availableTags.count > 0) {
+                        ForEach(availableTags.map { $0 }) { tag in
                             Text(tag.name)
                         }
                     } else {
@@ -98,8 +113,8 @@ struct ShareBookmarkCreate: View {
                                         self.requestInProgress = true
                                         let repository = LinkdingBookmarkRepository(bookmarkStore: self.bookmarkStore, tagStore: self.tagStore)
                                         let syncBookmark = self.bookmark != nil ?
-                                            repository.updateBookmark(bookmark: self.bookmark!, url: self.url, title: self.title, description: self.description, isArchived: self.isArchived, unread: self.unread, shared: self.shared, tags: self.tags.map { $0.name }) :
-                                            repository.createNewBookmark(url: self.url, title: self.title, description: self.description, isArchived: self.isArchived, unread: self.unread, shared: self.shared, tags: self.tags.map{ $0.name })
+                                            repository.updateBookmark(bookmark: self.bookmark!, url: self.url, title: self.title, description: self.description, notes: self.bookmark!.notesEditable ? self.notes : nil, isArchived: self.isArchived, unread: self.unread, shared: self.shared, tags: self.tags.filter { $0.isAvailable }.map { $0.name }) :
+                                            repository.createNewBookmark(url: self.url, title: self.title, description: self.description, notes: self.notes, isArchived: self.isArchived, unread: self.unread, shared: self.shared, tags: self.tags.filter { $0.isAvailable }.map { $0.name })
                                         if self.linkdingAvailable {
                                             let sync = LinkdingSyncClient(tagStore: self.tagStore, bookmarkStore: self.bookmarkStore)
                                             do {
@@ -137,6 +152,7 @@ struct ShareBookmarkCreate: View {
                         self.bookmark = found
                         self.title = found.title
                         self.description = found.urlDescription
+                        self.notes = found.notes ?? ""
                         self.isArchived = found.isArchived
                         self.unread = found.unread
                         self.shared = found.shared
